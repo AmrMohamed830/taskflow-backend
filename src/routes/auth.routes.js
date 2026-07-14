@@ -1,0 +1,209 @@
+const express = require('express');
+const router = express.Router();
+const { register, login, logout } = require('../controllers/auth.controller');
+const {
+  registerValidator,
+  loginValidator,
+} = require('../validators/auth.validator');
+const authMiddleware = require('../middlewares/auth.middleware');
+
+/**
+ * @swagger
+ * /api/auth/register:
+ *   post:
+ *     summary: Register a new user
+ *     description: Create a new user account and return a JWT token
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - email
+ *               - password
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: Ahmed
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: ahmed@test.com
+ *               password:
+ *                 type: string
+ *                 minLength: 6
+ *                 example: "123456"
+ *     responses:
+ *       201:
+ *         description: User registered successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 token:
+ *                   type: string
+ *                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ *                 user:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                       example: 60d0fe4f5311236168a109ca
+ *                     name:
+ *                       type: string
+ *                       example: Ahmed
+ *                     email:
+ *                       type: string
+ *                       example: ahmed@test.com
+ *                     role:
+ *                       type: string
+ *                       example: user
+ *                 message:
+ *                   type: string
+ *                   example: Registered successfully
+ *       400:
+ *         description: Validation error or duplicate email
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *             examples:
+ *               validation:
+ *                 summary: Validation error
+ *                 value:
+ *                   success: false
+ *                   error: "Email is required"
+ *                   code: VALIDATION_ERROR
+ *                   details: {}
+ *               duplicate:
+ *                 summary: Duplicate email
+ *                 value:
+ *                   success: false
+ *                   error: "Email already registered"
+ *                   code: DUPLICATE_ERROR
+ *                   details: { field: "email" }
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *             example:
+ *               success: false
+ *               error: "Internal Server Error"
+ *               code: SERVER_ERROR
+ *               details: {}
+ */
+router.post('/register', registerValidator, register);
+
+/**
+ * @swagger
+ * /api/auth/login:
+ *   post:
+ *     summary: Login user
+ *     description: Authenticate a user with email and password, returns a JWT token
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: ahmed@test.com
+ *               password:
+ *                 type: string
+ *                 example: "123456"
+ *     responses:
+ *       200:
+ *         description: Login successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 token:
+ *                   type: string
+ *                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ *                 user:
+ *                   $ref: '#/components/schemas/UserResponse'
+ *                 message:
+ *                   type: string
+ *                   example: Login successful
+ *       401:
+ *         description: Invalid credentials or deactivated account
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *             examples:
+ *               invalidCredentials:
+ *                 summary: Invalid email or password
+ *                 value:
+ *                   success: false
+ *                   error: "Invalid email or password"
+ *                   code: UNAUTHORIZED
+ *               deactivated:
+ *                 summary: Account deactivated
+ *                 value:
+ *                   success: false
+ *                   error: "Account is deactivated"
+ *                   code: UNAUTHORIZED
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post('/login', loginValidator, login);
+
+/**
+ * @swagger
+ * /api/auth/logout:
+ *   post:
+ *     summary: Logout user
+ *     description: Logout the currently authenticated user
+ *     tags: [Auth]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Logged out successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Logged out
+ *       401:
+ *         description: Not authorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post('/logout', authMiddleware, logout);
+
+module.exports = router;
