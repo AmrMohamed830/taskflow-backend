@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { register, login, logout } = require('../controllers/auth.controller');
+const { register, login, logout, socialLogin } = require('../controllers/auth.controller');
 const {
   registerValidator,
   loginValidator,
@@ -205,5 +205,76 @@ router.post('/login', loginValidator, login);
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.post('/logout', authMiddleware, logout);
+
+/**
+ * @swagger
+ * /api/auth/social-login:
+ *   post:
+ *     summary: Social login (Google / GitHub)
+ *     description: Authenticate a user via Google or GitHub from NextAuth. Registers the user with a random password if they do not exist.
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - name
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: user@gmail.com
+ *               name:
+ *                 type: string
+ *                 example: John Doe
+ *               avatar:
+ *                 type: string
+ *                 example: https://lh3.googleusercontent.com/a/AEdFTp4...
+ *     responses:
+ *       200:
+ *         description: Login successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 token:
+ *                   type: string
+ *                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ *                 user:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                       example: 60d0fe4f5311236168a109ca
+ *                     name:
+ *                       type: string
+ *                       example: John Doe
+ *                     email:
+ *                       type: string
+ *                       example: user@gmail.com
+ *                     role:
+ *                       type: string
+ *                       example: user
+ *                     avatar:
+ *                       type: string
+ *                       example: https://lh3.googleusercontent.com/a/AEdFTp4...
+ *                 message:
+ *                   type: string
+ *                   example: Login successful
+ *       400:
+ *         description: Validation error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post('/social-login', socialLogin);
 
 module.exports = router;

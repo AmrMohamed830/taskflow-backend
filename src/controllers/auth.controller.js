@@ -137,8 +137,62 @@ const logout = async (req, res) => {
   });
 };
 
+// @desc    Social Login (Google/GitHub)
+// @route   POST /api/auth/social-login
+// @access  Public
+const socialLogin = async (req, res, next) => {
+  try {
+    const { name, email, avatar } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        error: 'Email is required',
+        code: 'VALIDATION_ERROR',
+      });
+    }
+
+    // Check if user already exists
+    let user = await User.findOne({ email });
+
+    if (!user) {
+      // Create user with a random password if they don't exist
+      const randomPassword = Math.random().toString(36).slice(-10) + 'A1!';
+      user = await User.create({
+        name: name || email.split('@')[0],
+        email,
+        password: randomPassword,
+        avatar: avatar || '',
+      });
+    }
+
+    // Update lastLogin
+    user.lastLogin = new Date();
+    await user.save({ validateBeforeSave: false });
+
+    // Generate token
+    const token = generateToken(user._id);
+
+    res.status(200).json({
+      success: true,
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        avatar: user.avatar,
+      },
+      message: 'Login successful',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   register,
   login,
   logout,
+  socialLogin,
 };
