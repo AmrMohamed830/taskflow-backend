@@ -164,6 +164,11 @@ const socialLogin = async (req, res, next) => {
         password: randomPassword,
         avatar: avatar || '',
       });
+    } else {
+      // Sync avatar from social login if it has changed
+      if (avatar && user.avatar !== avatar) {
+        user.avatar = avatar;
+      }
     }
 
     // Update lastLogin
@@ -190,9 +195,72 @@ const socialLogin = async (req, res, next) => {
   }
 };
 
+// @desc    Change password
+// @route   POST /api/auth/change-password
+// @access  Private
+const changePassword = async (req, res, next) => {
+  try {
+    // Check validation errors
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        error: errors.array()[0].msg,
+        code: 'VALIDATION_ERROR',
+        details: { errors: errors.array() },
+      });
+    }
+
+    const { currentPassword, newPassword } = req.body;
+
+    // Get user from database with password select explicitly enabled
+    const user = await User.findById(req.user._id).select('+password');
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: 'User not found',
+        code: 'NOT_FOUND',
+      });
+    }
+
+    // Check if current password is correct
+    const isMatch = await user.comparePassword(currentPassword);
+    if (!isMatch) {
+      return res.status(400).json({
+        success: false,
+        error: 'Incorrect current password',
+        code: 'BAD_REQUEST',
+      });
+    }
+
+    // Check if new password is the same as current password
+    const isSamePassword = await user.comparePassword(newPassword);
+    if (isSamePassword) {
+      return res.status(400).json({
+        success: false,
+        error: 'New password cannot be the same as the current password',
+        code: 'BAD_REQUEST',
+      });
+    }
+
+    // Set new password (will be automatically hashed by pre-save hook)
+    user.password = newPassword;
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Password changed successfully',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   register,
   login,
   logout,
   socialLogin,
+  changePassword,
 };

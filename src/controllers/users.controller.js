@@ -37,6 +37,15 @@ const getUsers = async (req, res, next) => {
 // @access  Admin
 const getUserById = async (req, res, next) => {
   try {
+    // Check authorization: Admin or the user themselves
+    if (req.user.role !== 'admin' && req.user._id.toString() !== req.params.id) {
+      return res.status(403).json({
+        success: false,
+        error: 'Forbidden: You do not have permission to access this user',
+        code: 'FORBIDDEN',
+      });
+    }
+
     const user = await User.findById(req.params.id);
 
     if (!user) {
@@ -119,6 +128,15 @@ const updateUser = async (req, res, next) => {
       });
     }
 
+    // Check authorization: Admin or the user themselves
+    if (req.user.role !== 'admin' && req.user._id.toString() !== req.params.id) {
+      return res.status(403).json({
+        success: false,
+        error: 'Forbidden: You do not have permission to update this user',
+        code: 'FORBIDDEN',
+      });
+    }
+
     const user = await User.findById(req.params.id);
 
     if (!user) {
@@ -131,6 +149,15 @@ const updateUser = async (req, res, next) => {
     }
 
     const { name, email, role } = req.body;
+
+    // Standard user cannot change their own role
+    if (role && role !== user.role && req.user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        error: 'Forbidden: Standard users cannot change roles',
+        code: 'FORBIDDEN',
+      });
+    }
 
     // If email is being changed, check it's not taken
     if (email && email !== user.email) {

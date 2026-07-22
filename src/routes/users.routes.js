@@ -16,9 +16,8 @@ const {
 const authMiddleware = require('../middlewares/auth.middleware');
 const roleMiddleware = require('../middlewares/role.middleware');
 
-// All routes require authentication + admin role
+// All routes require authentication
 router.use(authMiddleware);
-router.use(roleMiddleware('admin'));
 
 /**
  * @swagger
@@ -119,7 +118,7 @@ router.use(roleMiddleware('admin'));
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get('/', getUsers);
+router.get('/', roleMiddleware('admin'), getUsers);
 
 /**
  * @swagger
@@ -275,7 +274,7 @@ router.get('/:id', getUserById);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/', createUserValidator, createUser);
+router.post('/', roleMiddleware('admin'), createUserValidator, createUser);
 
 /**
  * @swagger
@@ -427,7 +426,7 @@ router.put('/:id', updateUserValidator, updateUser);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.delete('/:id', deleteUser);
+router.delete('/:id', roleMiddleware('admin'), deleteUser);
 
 /**
  * @swagger
@@ -520,6 +519,6 @@ router.delete('/:id', deleteUser);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.patch('/:id/role', updateRoleValidator, updateUserRole);
+router.patch('/:id/role', roleMiddleware('admin'), updateRoleValidator, updateUserRole);
 
 module.exports = router;

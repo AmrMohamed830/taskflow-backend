@@ -1,9 +1,10 @@
 const express = require('express');
 const router = express.Router();
-const { register, login, logout, socialLogin } = require('../controllers/auth.controller');
+const { register, login, logout, socialLogin, changePassword } = require('../controllers/auth.controller');
 const {
   registerValidator,
   loginValidator,
+  changePasswordValidator,
 } = require('../validators/auth.validator');
 const authMiddleware = require('../middlewares/auth.middleware');
 
@@ -276,5 +277,60 @@ router.post('/logout', authMiddleware, logout);
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.post('/social-login', socialLogin);
+
+/**
+ * @swagger
+ * /api/auth/change-password:
+ *   post:
+ *     summary: Change user password
+ *     description: Change the password of the currently logged-in user. Requires authentication.
+ *     tags: [Auth]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - currentPassword
+ *               - newPassword
+ *             properties:
+ *               currentPassword:
+ *                 type: string
+ *                 example: "123456"
+ *               newPassword:
+ *                 type: string
+ *                 minLength: 6
+ *                 example: "newpassword123"
+ *     responses:
+ *       200:
+ *         description: Password changed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Password changed successfully
+ *       400:
+ *         description: Validation error or incorrect current password
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       401:
+ *         description: Not authorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post('/change-password', authMiddleware, changePasswordValidator, changePassword);
 
 module.exports = router;
