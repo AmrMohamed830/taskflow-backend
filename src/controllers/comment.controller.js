@@ -95,7 +95,7 @@ const addComment = async (req, res, next) => {
     try {
       // Notify assignee if comments were added by someone else
       if (task.assignedTo && task.assignedTo.toString() !== req.user._id.toString()) {
-        await Notification.create({
+        await Notification.createNotification({
           user: task.assignedTo,
           title: 'New Comment',
           description: `${req.user.name} commented on task '${task.title}': "${req.body.text.substring(0, 30)}..."`,
@@ -103,7 +103,7 @@ const addComment = async (req, res, next) => {
       }
       // Notify creator if comments were added by assignee (and creator is not the assignee/author)
       if (task.createdBy && task.createdBy.toString() !== req.user._id.toString() && (!task.assignedTo || task.assignedTo.toString() !== task.createdBy.toString())) {
-        await Notification.create({
+        await Notification.createNotification({
           user: task.createdBy,
           title: 'New Comment',
           description: `${req.user.name} commented on task '${task.title}': "${req.body.text.substring(0, 30)}..."`,

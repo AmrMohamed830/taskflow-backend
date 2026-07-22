@@ -27,4 +27,30 @@ const notificationSchema = new mongoose.Schema(
   }
 );
 
+notificationSchema.statics.createNotification = async function (data) {
+  try {
+    const User = mongoose.model('User');
+    const userDoc = await User.findById(data.user);
+    if (userDoc && userDoc.notificationSettings) {
+      const settings = userDoc.notificationSettings;
+      const title = data.title || '';
+      
+      // If 'New Comment' and email notifications preference is disabled
+      if (title === 'New Comment' && !settings.email) {
+        return null;
+      }
+      
+      // If reminder/deadline alerts and reminders preference is disabled
+      if ((title.toLowerCase().includes('reminder') || title.toLowerCase().includes('deadline') || title.toLowerCase().includes('due')) && !settings.reminders) {
+        return null;
+      }
+    }
+    
+    return await this.create(data);
+  } catch (error) {
+    console.error('Failed to create notification inside helper:', error);
+    throw error;
+  }
+};
+
 module.exports = mongoose.model('Notification', notificationSchema);

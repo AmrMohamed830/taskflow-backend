@@ -34,6 +34,20 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    notificationSettings: {
+      email: {
+        type: Boolean,
+        default: true,
+      },
+      reminders: {
+        type: Boolean,
+        default: true,
+      },
+      summary: {
+        type: Boolean,
+        default: false,
+      },
+    },
     isActive: {
       type: Boolean,
       default: true,

@@ -171,7 +171,7 @@ const createTask = async (req, res, next) => {
     // Send Notification to assignee
     try {
       if (task.assignedTo) {
-        await Notification.create({
+        await Notification.createNotification({
           user: task.assignedTo,
           title: 'New Task Assigned',
           description: `You have been assigned to task '${task.title}'`,
@@ -282,7 +282,7 @@ const updateTask = async (req, res, next) => {
     try {
       const newAssignee = task.assignedTo ? task.assignedTo.toString() : null;
       if (newAssignee && newAssignee !== previousAssignee) {
-        await Notification.create({
+        await Notification.createNotification({
           user: newAssignee,
           title: 'New Task Assigned',
           description: `You have been assigned to task '${task.title}'`,
@@ -407,7 +407,7 @@ const updateTaskStatus = async (req, res, next) => {
       if (req.body.status !== previousStatus) {
         // If admin changed it, notify assignee (if they are not the admin)
         if (req.user.role === 'admin' && task.assignedTo && task.assignedTo.toString() !== req.user._id.toString()) {
-          await Notification.create({
+          await Notification.createNotification({
             user: task.assignedTo,
             title: 'Task Status Updated',
             description: `Admin updated status of task '${task.title}' to '${req.body.status}'`,
@@ -415,7 +415,7 @@ const updateTaskStatus = async (req, res, next) => {
         }
         // If assignee changed it, notify task creator (if they are not the assignee)
         if (task.assignedTo && task.assignedTo.toString() === req.user._id.toString() && task.createdBy.toString() !== req.user._id.toString()) {
-          await Notification.create({
+          await Notification.createNotification({
             user: task.createdBy,
             title: 'Task Status Updated',
             description: `${req.user.name} updated status of task '${task.title}' to '${req.body.status}'`,

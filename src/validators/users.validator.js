@@ -44,6 +44,19 @@ const updateUserValidator = [
     .optional()
     .isIn(['admin', 'user'])
     .withMessage('Role must be either admin or user'),
+
+  body('department')
+    .optional()
+    .trim(),
+
+  body('avatar')
+    .optional()
+    .trim(),
+
+  body('notificationSettings')
+    .optional()
+    .isObject()
+    .withMessage('Notification settings must be an object'),
 ];
 
 const updateRoleValidator = [

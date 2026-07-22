@@ -160,7 +160,7 @@ const updateUser = async (req, res, next) => {
       });
     }
 
-    const { name, email, role } = req.body;
+    const { name, email, role, department, avatar, notificationSettings } = req.body;
 
     // Standard user cannot change their own role
     if (role && role !== user.role && req.user.role !== 'admin') {
@@ -187,6 +187,14 @@ const updateUser = async (req, res, next) => {
     if (name) user.name = name;
     if (email) user.email = email;
     if (role) user.role = role;
+    if (department !== undefined) user.department = department;
+    if (avatar !== undefined) user.avatar = avatar;
+    if (notificationSettings !== undefined) {
+      user.notificationSettings = {
+        ...user.notificationSettings,
+        ...notificationSettings,
+      };
+    }
 
     await user.save({ validateBeforeSave: false });
 
