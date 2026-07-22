@@ -7,15 +7,27 @@ const { getPagination } = require('../utils/pagination');
 // @access  Admin
 const getUsers = async (req, res, next) => {
   try {
-    const { page, limit } = req.query;
+    const { page, limit, search, role } = req.query;
     
     // Pagination defaults and calculation
     const currentPage = parseInt(page, 10) || 1;
     const currentLimit = parseInt(limit, 10) || 10;
     const skip = (currentPage - 1) * currentLimit;
 
-    const total = await User.countDocuments();
-    const users = await User.find()
+    // Build MongoDB query
+    const query = {};
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { email: { $regex: search, $options: 'i' } },
+      ];
+    }
+    if (role && role !== 'all') {
+      query.role = role;
+    }
+
+    const total = await User.countDocuments(query);
+    const users = await User.find(query)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(currentLimit);

@@ -194,6 +194,41 @@ const options = {
             },
           },
         },
+        Notification: {
+          type: 'object',
+          properties: {
+            _id: {
+              type: 'string',
+              example: '60d0fe4f5311236168a109cd',
+            },
+            user: {
+              type: 'string',
+              example: '60d0fe4f5311236168a109ca',
+            },
+            title: {
+              type: 'string',
+              example: 'New Task Assigned',
+            },
+            description: {
+              type: 'string',
+              example: "You have been assigned to task 'Build Profile Page'",
+            },
+            unread: {
+              type: 'boolean',
+              example: true,
+            },
+            createdAt: {
+              type: 'string',
+              format: 'date-time',
+              example: '2026-05-10T14:30:00.000Z',
+            },
+            updatedAt: {
+              type: 'string',
+              format: 'date-time',
+              example: '2026-05-10T14:30:00.000Z',
+            },
+          },
+        },
         ErrorResponse: {
           type: 'object',
           properties: {

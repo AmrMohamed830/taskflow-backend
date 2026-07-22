@@ -1,5 +1,6 @@
 const { validationResult } = require('express-validator');
 const Task = require('../models/Task');
+const Notification = require('../models/Notification');
 
 // @desc    Get comments for a task
 // @route   GET /api/tasks/:taskId/comments
@@ -89,6 +90,28 @@ const addComment = async (req, res, next) => {
 
     task.comments.push(comment);
     await task.save();
+
+    // Send Notification to assignee or task creator
+    try {
+      // Notify assignee if comments were added by someone else
+      if (task.assignedTo && task.assignedTo.toString() !== req.user._id.toString()) {
+        await Notification.create({
+          user: task.assignedTo,
+          title: 'New Comment',
+          description: `${req.user.name} commented on task '${task.title}': "${req.body.text.substring(0, 30)}..."`,
+        });
+      }
+      // Notify creator if comments were added by assignee (and creator is not the assignee/author)
+      if (task.createdBy && task.createdBy.toString() !== req.user._id.toString() && (!task.assignedTo || task.assignedTo.toString() !== task.createdBy.toString())) {
+        await Notification.create({
+          user: task.createdBy,
+          title: 'New Comment',
+          description: `${req.user.name} commented on task '${task.title}': "${req.body.text.substring(0, 30)}..."`,
+        });
+      }
+    } catch (err) {
+      console.error('Error triggering comment notification:', err);
+    }
 
     // Get the newly added comment (last one)
     const newComment = task.comments[task.comments.length - 1];

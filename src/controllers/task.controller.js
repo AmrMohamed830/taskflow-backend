@@ -2,6 +2,7 @@ const { validationResult } = require('express-validator');
 const Task = require('../models/Task');
 const User = require('../models/User');
 const { getPagination } = require('../utils/pagination');
+const Notification = require('../models/Notification');
 
 // @desc    Get all tasks (with filtering & search)
 // @route   GET /api/tasks
@@ -161,6 +162,19 @@ const createTask = async (req, res, next) => {
       tags: tags || [],
     });
 
+    // Send Notification to assignee
+    try {
+      if (task.assignedTo) {
+        await Notification.create({
+          user: task.assignedTo,
+          title: 'New Task Assigned',
+          description: `You have been assigned to task '${task.title}'`,
+        });
+      }
+    } catch (err) {
+      console.error('Error triggering task creation notification:', err);
+    }
+
     // Populate for response
     const populatedTask = await Task.findById(task._id)
       .populate('assignedTo', 'name email avatar')
@@ -238,6 +252,9 @@ const updateTask = async (req, res, next) => {
     }
 
     // Update fields
+    // Check if assignee is changing
+    const previousAssignee = task.assignedTo ? task.assignedTo.toString() : null;
+
     if (title !== undefined) task.title = title;
     if (description !== undefined) task.description = description;
     if (status !== undefined) task.status = status;
@@ -247,6 +264,20 @@ const updateTask = async (req, res, next) => {
     if (tags !== undefined) task.tags = tags;
 
     await task.save();
+
+    // Notify new assignee if assignee changed
+    try {
+      const newAssignee = task.assignedTo ? task.assignedTo.toString() : null;
+      if (newAssignee && newAssignee !== previousAssignee) {
+        await Notification.create({
+          user: newAssignee,
+          title: 'New Task Assigned',
+          description: `You have been assigned to task '${task.title}'`,
+        });
+      }
+    } catch (err) {
+      console.error('Error triggering task update notification:', err);
+    }
 
     // Populate for response
     const updatedTask = await Task.findById(task._id)
@@ -354,8 +385,33 @@ const updateTaskStatus = async (req, res, next) => {
       });
     }
 
+    const previousStatus = task.status;
     task.status = req.body.status;
     await task.save();
+
+    // Send Notification to assignee or task creator
+    try {
+      if (req.body.status !== previousStatus) {
+        // If admin changed it, notify assignee (if they are not the admin)
+        if (req.user.role === 'admin' && task.assignedTo && task.assignedTo.toString() !== req.user._id.toString()) {
+          await Notification.create({
+            user: task.assignedTo,
+            title: 'Task Status Updated',
+            description: `Admin updated status of task '${task.title}' to '${req.body.status}'`,
+          });
+        }
+        // If assignee changed it, notify task creator (if they are not the assignee)
+        if (task.assignedTo && task.assignedTo.toString() === req.user._id.toString() && task.createdBy.toString() !== req.user._id.toString()) {
+          await Notification.create({
+            user: task.createdBy,
+            title: 'Task Status Updated',
+            description: `${req.user.name} updated status of task '${task.title}' to '${req.body.status}'`,
+          });
+        }
+      }
+    } catch (err) {
+      console.error('Error triggering task status notification:', err);
+    }
 
     // Populate for response
     const updatedTask = await Task.findById(task._id)
