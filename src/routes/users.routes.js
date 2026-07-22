@@ -118,7 +118,7 @@ router.use(authMiddleware);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get('/', roleMiddleware('admin'), getUsers);
+router.get('/', getUsers);
 
 /**
  * @swagger
