@@ -127,8 +127,13 @@ const createTask = async (req, res, next) => {
       });
     }
 
-    const { title, description, status, priority, dueDate, assignedTo, tags } =
+    let { title, description, status, priority, dueDate, assignedTo, tags, subtasks } =
       req.body;
+
+    // Enforce standard user auto-assign to themselves
+    if (req.user.role !== 'admin') {
+      assignedTo = req.user._id.toString();
+    }
 
     // If assignedTo is provided, check user exists and is active
     if (assignedTo) {
@@ -160,6 +165,7 @@ const createTask = async (req, res, next) => {
       assignedTo: assignedTo || null,
       createdBy: req.user._id,
       tags: tags || [],
+      subtasks: subtasks || [],
     });
 
     // Send Notification to assignee
@@ -217,22 +223,28 @@ const updateTask = async (req, res, next) => {
       });
     }
 
-    // Only admin can update task data
-    if (req.user.role !== 'admin') {
+    // Standard user can only update tasks they created themselves
+    if (req.user.role !== 'admin' && task.createdBy.toString() !== req.user._id.toString()) {
       return res.status(403).json({
         success: false,
         error: 'FORBIDDEN',
         code: 'FORBIDDEN',
-        details: { message: 'Only admin can update task data' },
+        details: { message: 'You can only update tasks created by you' },
       });
     }
 
-    const { title, description, status, priority, dueDate, assignedTo, tags } =
+    const { title, description, status, priority, dueDate, assignedTo, tags, subtasks } =
       req.body;
 
+    // Standard user cannot change assignee
+    let finalAssignedTo = assignedTo;
+    if (req.user.role !== 'admin') {
+      finalAssignedTo = task.assignedTo ? task.assignedTo.toString() : null;
+    }
+
     // If assignedTo is being changed, validate the new user
-    if (assignedTo && assignedTo !== (task.assignedTo ? task.assignedTo.toString() : null)) {
-      const assignedUser = await User.findById(assignedTo);
+    if (finalAssignedTo && finalAssignedTo !== (task.assignedTo ? task.assignedTo.toString() : null)) {
+      const assignedUser = await User.findById(finalAssignedTo);
       if (!assignedUser) {
         return res.status(404).json({
           success: false,
@@ -260,8 +272,9 @@ const updateTask = async (req, res, next) => {
     if (status !== undefined) task.status = status;
     if (priority !== undefined) task.priority = priority;
     if (dueDate !== undefined) task.dueDate = dueDate;
-    if (assignedTo !== undefined) task.assignedTo = assignedTo;
+    if (finalAssignedTo !== undefined) task.assignedTo = finalAssignedTo;
     if (tags !== undefined) task.tags = tags;
+    if (subtasks !== undefined) task.subtasks = subtasks;
 
     await task.save();
 
@@ -310,13 +323,13 @@ const deleteTask = async (req, res, next) => {
       });
     }
 
-    // Only admin can delete tasks
-    if (req.user.role !== 'admin') {
+    // Standard user can only delete tasks they created themselves
+    if (req.user.role !== 'admin' && task.createdBy.toString() !== req.user._id.toString()) {
       return res.status(403).json({
         success: false,
         error: 'FORBIDDEN',
         code: 'FORBIDDEN',
-        details: { message: 'Only admin can delete tasks' },
+        details: { message: 'You can only delete tasks created by you' },
       });
     }
 

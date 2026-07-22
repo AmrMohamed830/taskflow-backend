@@ -23,6 +23,24 @@ const commentSchema = new mongoose.Schema(
   }
 );
 
+// Subtask sub-schema (embedded in Task)
+const subtaskSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: [true, 'Subtask title is required'],
+      trim: true,
+    },
+    isCompleted: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  {
+    timestamps: { createdAt: true, updatedAt: false },
+  }
+);
+
 // Task schema
 const taskSchema = new mongoose.Schema(
   {
@@ -72,6 +90,7 @@ const taskSchema = new mongoose.Schema(
       set: (tags) => tags.map((tag) => tag.toLowerCase().trim()),
     },
     comments: [commentSchema],
+    subtasks: [subtaskSchema],
   },
   {
     timestamps: true,

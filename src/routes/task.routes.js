@@ -386,7 +386,7 @@ router.get('/:id', getTaskById);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/', roleMiddleware('admin'), createTaskValidator, createTask);
+router.post('/', createTaskValidator, createTask);
 
 /**
  * @swagger

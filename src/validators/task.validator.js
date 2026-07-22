@@ -37,11 +37,19 @@ const createTaskValidator = [
     .isArray()
     .withMessage('Tags must be an array'),
 
-  body('tags.*')
+  body('subtasks')
     .optional()
-    .isString()
-    .withMessage('Each tag must be a string')
+    .isArray()
+    .withMessage('Subtasks must be an array'),
+  body('subtasks.*.title')
+    .optional()
+    .notEmpty()
+    .withMessage('Subtask title is required')
     .trim(),
+  body('subtasks.*.isCompleted')
+    .optional()
+    .isBoolean()
+    .withMessage('Subtask completion status must be a boolean'),
 ];
 
 const updateTaskValidator = [
@@ -85,6 +93,19 @@ const updateTaskValidator = [
     .isString()
     .withMessage('Each tag must be a string')
     .trim(),
+  body('subtasks')
+    .optional()
+    .isArray()
+    .withMessage('Subtasks must be an array'),
+  body('subtasks.*.title')
+    .optional()
+    .notEmpty()
+    .withMessage('Subtask title is required')
+    .trim(),
+  body('subtasks.*.isCompleted')
+    .optional()
+    .isBoolean()
+    .withMessage('Subtask completion status must be a boolean'),
 ];
 
 const updateStatusValidator = [
