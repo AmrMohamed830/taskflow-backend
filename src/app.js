@@ -37,9 +37,22 @@ app.use('/api', rateLimiter);
 // Swagger docs
 setupSwagger(app);
 
+// Root route for health check / landing
+app.get('/', (req, res) => {
+  res.status(200).send('TaskFlow Backend is Running 🚀');
+});
+
 // Health check
 app.get('/health', (req, res) => {
   res.status(200).json({
+    status: 'ok',
+    database: 'connected'
+  });
+});
+
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    success: true,
     status: 'ok',
     database: 'connected'
   });

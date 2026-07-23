@@ -9,7 +9,7 @@ const PORT = process.env.PORT || 5000;
 
 // Connect to database then start server
 connectDB().then(() => {
-  app.listen(PORT, () => {
+  app.listen(PORT, '0.0.0.0', () => {
     console.log(`\n🚀 TaskFlow API Server`);
     console.log(`   Environment: ${process.env.NODE_ENV || 'development'}`);
     console.log(`   Port:        ${PORT}`);
